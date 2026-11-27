@@ -13,8 +13,11 @@ const requireAuth = async (req, res, next) => {
     '/unsubscribe',
     '/expenses', // Allow adding expenses
     '/expenses/bulk', // Allow adding bulk expenses
+    '/kids/transactions', // Allow adding kids transactions
     '/milk', // Allow milk routes
-    '/milk/fill-zero'
+    '/milk/fill-zero',
+    '/master', // Allow master inserts/updates (category & expense_type)
+    '/master/initialize'
   ];
 
   // Check if it's a public path for POST/PUT (but not DELETE)

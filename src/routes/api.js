@@ -6,6 +6,7 @@ const authController = require('../controllers/authController');
 const notificationController = require('../controllers/notificationController');
 const masterController = require('../controllers/masterController');
 const milkController = require('../controllers/milkController');
+const kidsController = require('../controllers/kidsController');
 const renderController = require('../controllers/renderController');
 const { requireAuth } = require('../middleware/authMiddleware');
 
@@ -35,6 +36,14 @@ router.post('/master/initialize', masterController.initializeMasterTable);
 router.get('/milk', milkController.getAllMilkDetails);
 router.put('/milk/:sr_no', milkController.updateMilkDetail);
 router.post('/milk/fill-zero', milkController.fillZeroValues);
+
+// Kids routes
+router.get('/kids/summary', kidsController.getMonthlySummary);
+router.get('/kids/transactions', kidsController.getTransactions);
+router.get('/kids/person-names', kidsController.getPersonNames);
+router.post('/kids/transactions', kidsController.addTransaction);
+router.put('/kids/transactions/:id', kidsController.updateTransaction);
+router.delete('/kids/transactions/:id', kidsController.deleteTransaction);
 
 // Render routes
 router.post('/restart', renderController.restartService);
