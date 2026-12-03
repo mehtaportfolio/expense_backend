@@ -6,6 +6,36 @@ const isValidDate = date => typeof date === 'string'
   && !Number.isNaN(Date.parse(`${date}T00:00:00Z`))
   && new Date(`${date}T00:00:00Z`).toISOString().slice(0, 10) === date;
 
+const getFilterOptions = (query, requireFilter = false) => {
+  const exactDate = query.date;
+  const fromDate = query.from_date || exactDate;
+  const toDate = query.to_date || exactDate;
+  const personName = typeof query.person_name === 'string' ? query.person_name.trim() : '';
+
+  if ((exactDate !== undefined && !isValidDate(exactDate))
+    || (query.from_date !== undefined && !isValidDate(query.from_date))
+    || (query.to_date !== undefined && !isValidDate(query.to_date))) {
+    return { error: 'Dates must be valid and use YYYY-MM-DD format' };
+  }
+  if ((fromDate && toDate) && fromDate > toDate) {
+    return { error: 'From date must be on or before to date' };
+  }
+  if (query.person_name !== undefined && !personName) {
+    return { error: 'A valid person name is required' };
+  }
+  if (requireFilter && !fromDate && !toDate && !personName) {
+    return { error: 'A date range or person name filter is required' };
+  }
+
+  return {
+    filters: {
+      fromDate,
+      toDate,
+      personName
+    }
+  };
+};
+
 const validateTransaction = (body, requireDate = false) => {
   const { date, person_name, amount } = body || {};
   const parsedAmount = Number(amount);
@@ -43,21 +73,11 @@ const addTransaction = async (req, res) => {
 };
 
 const getTransactions = async (req, res) => {
-  const { date, person_name } = req.query;
-  const personName = typeof person_name === 'string' ? person_name.trim() : '';
-
-  if (!date && !personName) {
-    return res.status(400).json({ error: 'A date or person name filter is required' });
-  }
-  if (date !== undefined && !isValidDate(date)) {
-    return res.status(400).json({ error: 'A valid date in YYYY-MM-DD format is required' });
-  }
-  if (person_name !== undefined && !personName) {
-    return res.status(400).json({ error: 'A valid person name is required' });
-  }
+  const filterOptions = getFilterOptions(req.query, true);
+  if (filterOptions.error) return res.status(400).json({ error: filterOptions.error });
 
   try {
-    const transactions = await kidsService.getTransactions({ date, personName });
+    const transactions = await kidsService.getTransactions(filterOptions.filters);
     res.json(transactions);
   } catch (error) {
     console.error('Error in getKidsTransactions:', error);
@@ -108,26 +128,15 @@ const deleteTransaction = async (req, res) => {
   }
 };
 
-const getMonthlySummary = async (req, res) => {
-  const { month } = req.query;
-  const match = typeof month === 'string' && month.match(/^(\d{4})-(0[1-9]|1[0-2])$/);
-
-  if (!match || Number(match[1]) < 1) {
-    return res.status(400).json({ error: 'A valid month in YYYY-MM format is required' });
-  }
-
-  const year = Number(match[1]);
-  const monthNumber = Number(match[2]);
-  const nextMonthYear = monthNumber === 12 ? year + 1 : year;
-  const nextMonthNumber = monthNumber === 12 ? 1 : monthNumber + 1;
-  const startDate = `${match[0]}-01`;
-  const endDate = `${nextMonthYear}-${String(nextMonthNumber).padStart(2, '0')}-01`;
+const getSummary = async (req, res) => {
+  const filterOptions = getFilterOptions(req.query);
+  if (filterOptions.error) return res.status(400).json({ error: filterOptions.error });
 
   try {
-    const summary = await kidsService.getMonthlySummary(startDate, endDate);
+    const summary = await kidsService.getSummary(filterOptions.filters);
     res.json(summary);
   } catch (error) {
-    console.error('Error in getKidsMonthlySummary:', error);
+    console.error('Error in getKidsSummary:', error);
     res.status(500).json({ error: error.message });
   }
 };
@@ -135,7 +144,7 @@ const getMonthlySummary = async (req, res) => {
 module.exports = {
   addTransaction,
   deleteTransaction,
-  getMonthlySummary,
+  getSummary,
   getPersonNames,
   getTransactions,
   updateTransaction

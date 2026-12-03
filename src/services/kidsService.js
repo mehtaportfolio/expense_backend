@@ -15,7 +15,7 @@ class KidsService {
     return data;
   }
 
-  async getTransactions({ date, personName }) {
+  async getTransactions({ fromDate, toDate, personName }) {
     const transactions = [];
     let from = 0;
     const batchSize = 1000;
@@ -28,7 +28,8 @@ class KidsService {
         .order('date', { ascending: false })
         .order('id', { ascending: false });
 
-      if (date) query = query.eq('date', date);
+      if (fromDate) query = query.gte('date', fromDate);
+      if (toDate) query = query.lte('date', toDate);
       if (personName) query = query.eq('person_name', personName);
 
       const { data, error } = await query.range(from, from + batchSize - 1);
@@ -95,19 +96,23 @@ class KidsService {
     return true;
   }
 
-  async getMonthlySummary(startDate, endDate) {
+  async getSummary({ fromDate, toDate, personName }) {
     const transactions = [];
     let from = 0;
     const batchSize = 1000;
     let hasMore = true;
 
     while (hasMore) {
-      const { data, error } = await supabase
+      let query = supabase
         .from('kids_transactions')
         .select('amount')
-        .gte('date', startDate)
-        .lt('date', endDate)
-        .range(from, from + batchSize - 1);
+        .order('id', { ascending: true });
+
+      if (fromDate) query = query.gte('date', fromDate);
+      if (toDate) query = query.lte('date', toDate);
+      if (personName) query = query.eq('person_name', personName);
+
+      const { data, error } = await query.range(from, from + batchSize - 1);
 
       if (error) throw error;
 

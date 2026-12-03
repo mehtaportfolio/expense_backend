@@ -38,7 +38,7 @@ router.put('/milk/:sr_no', milkController.updateMilkDetail);
 router.post('/milk/fill-zero', milkController.fillZeroValues);
 
 // Kids routes
-router.get('/kids/summary', kidsController.getMonthlySummary);
+router.get('/kids/summary', kidsController.getSummary);
 router.get('/kids/transactions', kidsController.getTransactions);
 router.get('/kids/person-names', kidsController.getPersonNames);
 router.post('/kids/transactions', kidsController.addTransaction);
